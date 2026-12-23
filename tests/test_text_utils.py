@@ -109,6 +109,17 @@ class TextUtilsTests(unittest.TestCase):
         # Полностью заглавные аббревиатуры внутри предложения сохраняются
         self.assertIn("МГУ", extract_proper_nouns("Он учится в МГУ."))
 
+    def test_sentence_splitting_is_linear_on_long_text(self):
+        import time
+
+        text = "Мы купили хлеб и т. д. Потом пошли домой. Всё было хорошо! " * 1500
+        started = time.perf_counter()
+        spans = split_sentence_spans(text)
+        elapsed = time.perf_counter() - started
+        self.assertEqual(len(spans), 4500)
+        # Раньше поиск цепочек сокращений шёл по всему префиксу (квадратично)
+        self.assertLess(elapsed, 2.0)
+
 
 if __name__ == "__main__":
     unittest.main()

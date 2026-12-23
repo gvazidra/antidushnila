@@ -18,7 +18,17 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from .analyzer import Analyzer, get_default_analyzer
 from .config import level_from_index
-from .rules import CATEGORY_TITLES, find_dictionary_matches
+from .rewrite import (
+    contextual_rewrite,
+    override_dictionary_rewrite,
+    split_long_sentence,
+)
+from .rules import (
+    CATEGORY_TITLES,
+    LONG_SENTENCE_WORDS,
+    RuleMatch,
+    find_dictionary_matches,
+)
 from .text_utils import (
     WORD_RE,
     extract_negations,
@@ -102,8 +112,16 @@ _ADJACENT_DUP_RE = re.compile(
 )
 
 
-def apply_rule_replacements(text: str) -> Tuple[str, List[Change]]:
-    """Применить безопасные словарные замены к тексту."""
+def apply_rule_replacements(
+    text: str, *, contextual: bool = True
+) -> Tuple[str, List[Change]]:
+    """Применить замены к тексту.
+
+    Кроме безопасных словарных замен (``contextual=False``) по умолчанию
+    применяются и контекстные правки из рекомендаций: замены с согласованием
+    падежа («с целью увеличения» → «для увеличения», «паролем является» →
+    «пароль —») и разбиение длинных предложений.
+    """
     if not text or not text.strip():
         return text or "", []
     spans = split_sentence_spans(text)
@@ -113,121 +131,239 @@ def apply_rule_replacements(text: str) -> Tuple[str, List[Change]]:
     for s_idx, (s, e) in enumerate(spans):
         pieces.append(text[cursor:s])
         sentence = text[s:e]
-        matches = find_dictionary_matches(sentence)
-        local_pieces: List[str] = []
-        local_cursor = 0
-        for m in matches:
-            entry = m.entry
-            if m.replacement is None or not entry.can_replace:
-                continue
-            rep = m.replacement
-            # Не дублируем «пожалуйста», если оно уже есть в предложении:
-            # «Пришли, пожалуйста, …, если вас не затруднит» → «Пришли, пожалуйста, …»,
-            # «Если вас не затруднит, пришлите, пожалуйста, …» → «Пришлите, пожалуйста, …».
-            if (
-                rep
-                and rep.lower() == "пожалуйста"
-                and re.search(r"(?<![\w-])пожалуйста(?![\w-])", sentence, re.IGNORECASE)
-            ):
-                rep = ""
-            new_fragment = _match_case(m.found, rep)
-            rep_start, rep_end = m.start, m.end
-            if rep == "":
-                # Удаляемую вводную конструкцию аккуратно убираем вместе с
-                # окружающими её запятыми: «я, в общем-то, пришёл» → «я пришёл».
-                left = m.start - 1
-                while left >= 0 and sentence[left].isspace():
-                    left -= 1
-                right = m.end
-                while right < len(sentence) and sentence[right].isspace():
-                    right += 1
-                has_left_comma = left >= 0 and sentence[left] == ","
-                has_right_comma = right < len(sentence) and sentence[right] == ","
-                before_empty = not sentence[: m.start].strip()
-                after_empty = not sentence[m.end :].strip()
-                if has_left_comma and has_right_comma:
-                    rep_start = left
-                    rep_end = right + 1
-                elif has_right_comma and before_empty:
-                    rep_end = right + 1
-                elif has_left_comma and after_empty:
-                    rep_start = left
-                elif has_right_comma and not before_empty and not after_empty:
-                    # «Он, в общем, пришёл» уже покрыт выше; одиночная запятая
-                    # перед удалённой фразой в середине предложения остаётся
-                    # допустимой, а ведущая/хвостовая — чистятся ниже.
-                    pass
-            if rep_end <= local_cursor:
-                continue
-            if rep_start < local_cursor:
-                # Запятая/пробел уже были удалены предыдущей заменой —
-                # начинаем удаление с текущей позиции, не откатываясь назад.
-                rep_start = local_cursor
-            local_pieces.append(sentence[local_cursor:rep_start])
-            local_pieces.append(new_fragment)
-            changes.append(
-                Change(
-                    rule=entry.rule,
-                    category=entry.category,
-                    title=CATEGORY_TITLES.get(entry.category, entry.category),
-                    before=sentence[rep_start:rep_end],
-                    after=new_fragment,
-                    start=s + rep_start,
-                    end=s + rep_end,
-                    sentence_index=s_idx,
-                )
-            )
-            local_cursor = rep_end
-        local_pieces.append(sentence[local_cursor:])
-        sentence_out = "".join(local_pieces)
-
-        # Непосредственный повтор слова: «очень очень» → «очень».
-        deduped = _ADJACENT_DUP_RE.sub(lambda mm: mm.group(1), sentence_out)
-        if deduped != sentence_out:
-            for mm in _ADJACENT_DUP_RE.finditer(sentence_out):
-                changes.append(
-                    Change(
-                        rule="repetition.adjacent",
-                        category="repetition",
-                        title=CATEGORY_TITLES.get("repetition", "Повтор"),
-                        before=mm.group(0),
-                        after=mm.group(1),
-                        start=s + mm.start(),
-                        end=s + mm.end(),
-                        sentence_index=s_idx,
-                    )
-                )
-        pieces.append(deduped)
+        # Каждое предложение проверяется отдельно: если правка в нём не прошла
+        # проверку смысла, откатываем только это предложение (сначала к
+        # безопасным словарным заменам, затем к исходному виду), а не весь текст.
+        modes = (True, False) if contextual else (False,)
+        sentence_out, sentence_changes = sentence, []
+        for mode in modes:
+            candidate, cand_changes = _simplify_sentence(sentence, s, s_idx, contextual=mode)
+            if candidate == sentence or _sentence_rewrite_ok(sentence, candidate):
+                sentence_out, sentence_changes = candidate, cand_changes
+                break
+        pieces.append(sentence_out)
+        changes.extend(sentence_changes)
         cursor = e
     pieces.append(text[cursor:])
     return "".join(pieces), changes
 
 
-_PUNCT_BEFORE_RE = re.compile(r"\s+([,.;:!?…])")
+def _sentence_rewrite_ok(original: str, candidate: str) -> bool:
+    """Проверить смысл одного изменённого предложения (числа, имена, отрицания)."""
+    removed: Counter = Counter()
+    orig_negs = Counter(extract_negations(original))
+    cand_negs = Counter(extract_negations(candidate))
+    for token, count in orig_negs.items():
+        if count > cand_negs.get(token, 0):
+            removed[token] = count - cand_negs.get(token, 0)
+    ok, _, _ = check_meaning_preservation(
+        original, candidate, reference=candidate, allowed_removed_negations=removed
+    )
+    return ok
+
+
+def _simplify_sentence(
+    sentence: str, s: int, s_idx: int, *, contextual: bool
+) -> Tuple[str, List[Change]]:
+    """Применить замены к одному предложению (s — его смещение в тексте)."""
+    changes: List[Change] = []
+    matches = find_dictionary_matches(sentence)
+    local_pieces: List[str] = []
+    local_cursor = 0
+    for m in matches:
+        entry = m.entry
+        if m.start < local_cursor:
+            # Оборот уже поглощён предыдущей контекстной правкой
+            continue
+        rewrite = None
+        if m.replacement is None or not entry.can_replace:
+            if not contextual:
+                continue
+            rewrite = contextual_rewrite(sentence, entry.rule, m.start, m.end)
+            if rewrite is None:
+                continue
+        elif contextual:
+            rewrite = override_dictionary_rewrite(
+                sentence, entry.rule, m.start, m.end, replacement=m.replacement
+            )
+            if rewrite is not None and rewrite[0] == rewrite[1] and not rewrite[2]:
+                continue  # словарная замена не подходит по контексту
+        if rewrite is not None:
+            rw_start, rw_end, rw_text = rewrite
+            if rw_text == "":
+                # Удаление — через общую ветку ниже (с чисткой запятых)
+                m = RuleMatch(entry, m.start, m.end, m.found, "")
+            else:
+                if rw_start < local_cursor:
+                    continue
+                local_pieces.append(sentence[local_cursor:rw_start])
+                local_pieces.append(rw_text)
+                changes.append(
+                    Change(
+                        rule=entry.rule,
+                        category=entry.category,
+                        title=CATEGORY_TITLES.get(entry.category, entry.category),
+                        before=sentence[rw_start:rw_end],
+                        after=rw_text,
+                        start=s + rw_start,
+                        end=s + rw_end,
+                        sentence_index=s_idx,
+                    )
+                )
+                local_cursor = rw_end
+                continue
+        rep = m.replacement
+        # Не дублируем «пожалуйста», если оно уже есть в предложении:
+        # «Пришли, пожалуйста, …, если вас не затруднит» → «Пришли, пожалуйста, …»,
+        # «Если вас не затруднит, пришлите, пожалуйста, …» → «Пришлите, пожалуйста, …».
+        if (
+            rep
+            and rep.lower() == "пожалуйста"
+            and re.search(r"(?<![\w-])пожалуйста(?![\w-])", sentence, re.IGNORECASE)
+        ):
+            rep = ""
+        new_fragment = _match_case(m.found, rep)
+        rep_start, rep_end = m.start, m.end
+        if rep and "," in entry.phrase and "," not in rep:
+            # Союзный оборот посреди предложения: запятая перед ним нужна
+            # и после замены: «не обнуляются в случае, если …» →
+            # «не обнуляются, если …», «опоздал в связи с тем, что» →
+            # «опоздал, так как».
+            prefix = sentence[: m.start].rstrip()
+            if prefix and (prefix[-1].isalnum() or prefix[-1] in "»\")"):
+                new_fragment = ", " + new_fragment
+                rep_start = len(prefix)
+        if rep == "":
+            # Удаляемую вводную конструкцию аккуратно убираем вместе с
+            # окружающими её запятыми: «я, в общем-то, пришёл» → «я пришёл».
+            left = m.start - 1
+            while left >= 0 and sentence[left].isspace():
+                left -= 1
+            right = m.end
+            while right < len(sentence) and sentence[right].isspace():
+                right += 1
+            has_left_comma = left >= 0 and sentence[left] == ","
+            has_right_comma = right < len(sentence) and sentence[right] == ","
+            before_empty = not sentence[: m.start].strip()
+            after_empty = not sentence[m.end :].strip()
+            if has_left_comma and has_right_comma:
+                rep_start = left
+                rep_end = right + 1
+            elif has_right_comma and before_empty:
+                rep_end = right + 1
+            elif has_left_comma and after_empty:
+                rep_start = left
+            elif has_right_comma and not before_empty and not after_empty:
+                # «Он, в общем, пришёл» уже покрыт выше; одиночная запятая
+                # перед удалённой фразой в середине предложения остаётся
+                # допустимой, а ведущая/хвостовая — чистятся ниже.
+                pass
+        if rep_end <= local_cursor:
+            continue
+        if rep_start < local_cursor:
+            # Запятая/пробел уже были удалены предыдущей заменой —
+            # начинаем удаление с текущей позиции, не откатываясь назад.
+            rep_start = local_cursor
+        local_pieces.append(sentence[local_cursor:rep_start])
+        local_pieces.append(new_fragment)
+        changes.append(
+            Change(
+                rule=entry.rule,
+                category=entry.category,
+                title=CATEGORY_TITLES.get(entry.category, entry.category),
+                before=sentence[rep_start:rep_end].strip() or sentence[rep_start:rep_end],
+                after=new_fragment.lstrip(", ") if rep else new_fragment,
+                start=s + rep_start,
+                end=s + rep_end,
+                sentence_index=s_idx,
+            )
+        )
+        local_cursor = rep_end
+    local_pieces.append(sentence[local_cursor:])
+    sentence_out = "".join(local_pieces)
+
+    # Непосредственный повтор слова: «очень очень» → «очень».
+    deduped = _ADJACENT_DUP_RE.sub(lambda mm: mm.group(1), sentence_out)
+    if deduped != sentence_out:
+        for mm in _ADJACENT_DUP_RE.finditer(sentence_out):
+            changes.append(
+                Change(
+                    rule="repetition.adjacent",
+                    category="repetition",
+                    title=CATEGORY_TITLES.get("repetition", "Повтор"),
+                    before=mm.group(0),
+                    after=mm.group(1),
+                    start=s + mm.start(),
+                    end=s + mm.end(),
+                    sentence_index=s_idx,
+                )
+            )
+
+    # Длинное предложение: разбиваем по безопасным границам
+    # («;», «, а затем», «, но», «, однако», «, поэтому» …).
+    if contextual:
+        split_text, split_edits = split_long_sentence(deduped, LONG_SENTENCE_WORDS)
+        for sp_start, sp_end, sp_before, sp_after in split_edits:
+            changes.append(
+                Change(
+                    rule="complexity.split",
+                    category="long_sentence",
+                    title=CATEGORY_TITLES.get("long_sentence", "Длинное предложение"),
+                    before=sp_before,
+                    after=sp_after.strip(),
+                    start=s + sp_start,
+                    end=s + sp_end,
+                    sentence_index=s_idx,
+                )
+            )
+        deduped = split_text
+    return deduped, changes
+
+
+_PUNCT_BEFORE_RE = re.compile(r"[ \t]+([,.;:!?…])")
 _REPEATED_PUNCT_RE = re.compile(r"([,;:])(?:\s*[,;:])+")
 _COMMA_BEFORE_END_RE = re.compile(r",\s*([.!?…])")
 _EMPTY_BRACKETS_RE = re.compile(r"\(\s*[,;:]?\s*\)")
 _REPEATED_DASH_RE = re.compile(r"—(?:\s*—)+")
 _LEADING_PUNCT_RE = re.compile(r"^[,;:—–-]+\s*")
-_THEREFORE_COMMA_RE = re.compile(r"(?<![\w-])(Поэтому|поэтому)\s*,\s*")
+# Запятая после «поэтому» лишняя, но перед придаточным она нужна:
+# «Поэтому, так как вы не предоставили документы, мы …».
+_THEREFORE_COMMA_RE = re.compile(
+    r"(?<![\w-])(Поэтому|поэтому)\s*,"
+    r"(?!\s*(?:так\s+как|если|когда|хотя|потому\s+что|чтобы|пока|поскольку|раз)(?![\w-]))"
+    r"\s*",
+    re.IGNORECASE,
+)
+
+
+def _collapse_ws(text: str) -> str:
+    """Схлопнуть пробелы, сохранив переносы строк и пустые строки между абзацами."""
+
+    def repl(mm: re.Match) -> str:
+        newlines = mm.group(0).count("\n")
+        if newlines >= 2:
+            return "\n\n"
+        return "\n" if newlines == 1 else " "
+
+    return re.sub(r"\s+", repl, text).strip()
 
 
 def cleanup_text(text: str) -> str:
     """Аккуратно убрать следы удалённых оборотов и выровнять регистр."""
     if not text:
         return ""
-    t = text.replace("\u00a0", " ").replace("\u200b", "")
-    t = re.sub(r"\s+", " ", t).strip()
+    t = text.replace("\u00a0", " ").replace("\u200b", "").replace("\r\n", "\n").replace("\r", "\n")
+    t = _collapse_ws(t)
     t = _PUNCT_BEFORE_RE.sub(r"\1", t)
     t = _REPEATED_PUNCT_RE.sub(r"\1", t)
     t = _COMMA_BEFORE_END_RE.sub(r"\1", t)
     t = _EMPTY_BRACKETS_RE.sub("", t)
     t = _REPEATED_DASH_RE.sub("—", t)
-    t = re.sub(r"\s+", " ", t).strip()
+    t = _collapse_ws(t)
     t = _LEADING_PUNCT_RE.sub("", t)
     t = _THEREFORE_COMMA_RE.sub(r"\1 ", t)
     t = re.sub(r"([,;:])\1+", r"\1", t)
-    t = re.sub(r"\s+([,.;:!?…])", r"\1", t).strip()
+    t = re.sub(r"[ \t]+([,.;:!?…])", r"\1", t).strip()
     if not t:
         return ""
 
@@ -254,9 +390,9 @@ def cleanup_text(text: str) -> str:
     return result
 
 
-def rule_based_simplify(text: str) -> Tuple[str, List[Change]]:
+def rule_based_simplify(text: str, *, contextual: bool = True) -> Tuple[str, List[Change]]:
     """Упростить текст только правилами: замены + чистка."""
-    replaced, changes = apply_rule_replacements(text)
+    replaced, changes = apply_rule_replacements(text, contextual=contextual)
     cleaned = cleanup_text(replaced)
     if not cleaned.strip():
         # Не допускаем «упрощение» до пустого текста
@@ -535,24 +671,28 @@ def simplify_text(
             candidates_considered=0,
         )
 
-    # 1. Надёжный кандидат по правилам
-    rule_text, rule_changes = rule_based_simplify(raw_text)
+    # 1. Надёжный кандидат по правилам: сначала со всеми правками из
+    # рекомендаций, а если проверка смысла не пройдена — только безопасные замены.
+    for contextual in (True, False):
+        rule_text, rule_changes = rule_based_simplify(raw_text, contextual=contextual)
 
-    removed_by_rules: Counter = Counter()
-    if rule_changes:
-        orig_negs = Counter(extract_negations(raw_text))
-        rule_negs = Counter(extract_negations(rule_text))
-        for token, count in orig_negs.items():
-            diff = count - rule_negs.get(token, 0)
-            if diff > 0:
-                removed_by_rules[token] = diff
+        removed_by_rules: Counter = Counter()
+        if rule_changes:
+            orig_negs = Counter(extract_negations(raw_text))
+            rule_negs = Counter(extract_negations(rule_text))
+            for token, count in orig_negs.items():
+                diff = count - rule_negs.get(token, 0)
+                if diff > 0:
+                    removed_by_rules[token] = diff
 
-    rule_ok, rule_checks, rule_warnings = check_meaning_preservation(
-        raw_text,
-        rule_text,
-        reference=rule_text,
-        allowed_removed_negations=removed_by_rules,
-    )
+        rule_ok, rule_checks, rule_warnings = check_meaning_preservation(
+            raw_text,
+            rule_text,
+            reference=rule_text,
+            allowed_removed_negations=removed_by_rules,
+        )
+        if rule_ok:
+            break
     if not rule_ok:
         # Если правила неожиданно испортили текст — возвращаем оригинал
         rule_text = raw_text

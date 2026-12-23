@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import html
+import re
 from typing import Dict, List, Optional, Sequence
 
 import pandas as pd
@@ -507,7 +508,9 @@ def simplified_markdown(sim: Optional[SimplificationResult]) -> str:
             f"**слов:** {sim.original_words} → {sim.simplified_words} "
             f"({reduction_text}) · **изменений:** {len(sim.changes)}"
         )
-    return f"{header}\n\n{sim.simplified}"
+    # Одиночный перенос строки в Markdown не виден — делаем явный разрыв строки
+    body = re.sub(r"(?<!\n)\n(?!\n)", "  \n", str(sim.simplified))
+    return f"{header}\n\n{body}"
 
 
 # ---------------------------------------------------------------------------

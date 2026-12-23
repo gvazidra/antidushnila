@@ -106,6 +106,7 @@ def stems(text: str) -> List[str]:
 
 
 _CHAIN_ABBR_RE = re.compile(r"((?:[A-Za-zА-Яа-яЁё]\.\s*)+[A-Za-zА-Яа-яЁё])$")
+_CHAIN_WINDOW = 64
 
 
 def is_abbreviation_before_dot(text: str, dot_pos: int) -> Tuple[bool, bool]:
@@ -113,7 +114,9 @@ def is_abbreviation_before_dot(text: str, dot_pos: int) -> Tuple[bool, bool]:
 
     Возвращает пару (это_сокращение, это_цепочка_вида_т.д.).
     """
-    prefix = text[:dot_pos]
+    # Цепочки сокращений короткие — смотрим только хвост перед точкой, иначе
+    # поиск по всему префиксу делает разбиение длинного текста квадратичным.
+    prefix = text[max(0, dot_pos - _CHAIN_WINDOW) : dot_pos]
     # Цепочка сокращений: «т.д.», «т. е.», «и т. п.»
     chain = _CHAIN_ABBR_RE.search(prefix)
     if chain:

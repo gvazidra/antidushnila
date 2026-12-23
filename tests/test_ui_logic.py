@@ -258,6 +258,15 @@ class ComparisonTests(unittest.TestCase):
         self.assertIn("−", md)  # сокращение объёма отображается как уменьшение
         self.assertIn("Для выполнения", md)
 
+    def test_simplified_markdown_keeps_line_breaks(self):
+        sim = simplify_text(
+            "Первая строка с целью проверки.\nВторая строка.\n\nНовый абзац.",
+            analyzer=self.analyzer,
+            use_paraphraser=False,
+        )
+        md = simplified_markdown(sim)
+        self.assertIn("Первая строка для проверки.  \nВторая строка.\n\nНовый абзац.", md)
+
 
 class AnalyzeForUiTests(unittest.TestCase):
     @classmethod

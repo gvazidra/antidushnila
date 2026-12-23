@@ -84,11 +84,20 @@ class CleanupAndReplacementTests(unittest.TestCase):
         self.assertEqual(len(changes), 1)
         self.assertEqual(changes[0].rule, "repetition.adjacent")
 
-    def test_does_not_replace_grammar_unsafe_phrases(self):
-        # «в рамках», «прошу вас», «не могли бы вы» не заменяются автоматически
-        text, changes = rule_based_simplify("В рамках подготовки к семинару прошу вас прислать конспект.")
+    def test_does_not_replace_grammar_unsafe_phrases_without_context(self):
+        # Без контекстных правок «в рамках» и «прошу вас» не заменяются
+        text, changes = rule_based_simplify(
+            "В рамках подготовки к семинару прошу вас прислать конспект.", contextual=False
+        )
         self.assertEqual(changes, [])
         self.assertEqual(text, "В рамках подготовки к семинару прошу вас прислать конспект.")
+
+    def test_contextual_rewrites_apply_recommendations(self):
+        text, changes = rule_based_simplify("В рамках подготовки к семинару прошу вас прислать конспект.")
+        self.assertEqual(text, "При подготовке к семинару пришлите, пожалуйста, конспект.")
+        self.assertEqual(
+            [c.rule for c in changes], ["officialese.в рамках", "officialese.прошу вас"]
+        )
 
     def test_empty_text_unchanged(self):
         self.assertEqual(rule_based_simplify(""), ("", []))
@@ -242,7 +251,8 @@ class RuleSimplificationTests(unittest.TestCase):
         self.assertIsInstance(result.changes[0], Change)
 
     def test_text_without_safe_replacements_is_unchanged(self):
-        text = "В рамках подготовки к семинару прошу вас прислать конспект."
+        # Имя собственное после «в рамках» не склоняем — правка пропускается
+        text = "В рамках Олимпиады мы решили пять задач."
         result = simplify_text(text, analyzer=self.analyzer, use_paraphraser=False)
         self.assertEqual(result.simplified, text)
         self.assertEqual(result.changes, [])
