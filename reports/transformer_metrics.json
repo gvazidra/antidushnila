@@ -1,0 +1,150 @@
+{
+  "base_model": "cointegrated/rubert-tiny2",
+  "output_dir": "C:\\uni4\\karr\\skv\\models\\rubert-tiny2-antidushnila",
+  "args": {
+    "epochs": 5,
+    "batch_size": 16,
+    "lr": 3e-05,
+    "weight_decay": 0.01,
+    "max_length": 128,
+    "warmup_ratio": 0.1,
+    "seed": 42,
+    "device": "cpu"
+  },
+  "best_epoch": 2,
+  "best_val_macro_f1": 0.7111,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.09,
+      "val_accuracy": 0.5714,
+      "val_macro_f1": 0.5697
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.0612,
+      "val_accuracy": 0.7143,
+      "val_macro_f1": 0.7111
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.0422,
+      "val_accuracy": 0.7143,
+      "val_macro_f1": 0.7111
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.0265,
+      "val_accuracy": 0.7143,
+      "val_macro_f1": 0.7111
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.0174,
+      "val_accuracy": 0.7143,
+      "val_macro_f1": 0.7111
+    }
+  ],
+  "metrics": {
+    "val": {
+      "accuracy": 0.7143,
+      "macro_f1": 0.7111,
+      "weighted_f1": 0.7048,
+      "per_class": {
+        "0": {
+          "precision": 0.8333,
+          "recall": 0.5556,
+          "f1": 0.6667,
+          "support": 9,
+          "name": "Низкая (0)"
+        },
+        "1": {
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "support": 6,
+          "name": "Средняя (1)"
+        },
+        "2": {
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "support": 6,
+          "name": "Высокая (2)"
+        }
+      },
+      "confusion_matrix": [
+        [
+          5,
+          2,
+          2
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          0,
+          0,
+          6
+        ]
+      ],
+      "support": 21,
+      "classification_report": "              precision    recall  f1-score   support\n\n  Низкая (0)     0.8333    0.5556    0.6667         9\n Средняя (1)     0.6667    0.6667    0.6667         6\n Высокая (2)     0.6667    1.0000    0.8000         6\n\n    accuracy                         0.7143        21\n   macro avg     0.7222    0.7407    0.7111        21\nweighted avg     0.7381    0.7143    0.7048        21\n"
+    },
+    "test": {
+      "accuracy": 0.7778,
+      "macro_f1": 0.7723,
+      "weighted_f1": 0.7723,
+      "per_class": {
+        "0": {
+          "precision": 0.8,
+          "recall": 0.6667,
+          "f1": 0.7273,
+          "support": 6,
+          "name": "Низкая (0)"
+        },
+        "1": {
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "support": 6,
+          "name": "Средняя (1)"
+        },
+        "2": {
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1": 0.9231,
+          "support": 6,
+          "name": "Высокая (2)"
+        }
+      },
+      "confusion_matrix": [
+        [
+          4,
+          2,
+          0
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          0,
+          0,
+          6
+        ]
+      ],
+      "support": 18,
+      "classification_report": "              precision    recall  f1-score   support\n\n  Низкая (0)     0.8000    0.6667    0.7273         6\n Средняя (1)     0.6667    0.6667    0.6667         6\n Высокая (2)     0.8571    1.0000    0.9231         6\n\n    accuracy                         0.7778        18\n   macro avg     0.7746    0.7778    0.7723        18\nweighted avg     0.7746    0.7778    0.7723        18\n"
+    }
+  },
+  "elapsed_seconds": 26.17,
+  "split_sizes": {
+    "train": 87,
+    "val": 21,
+    "test": 18
+  }
+}

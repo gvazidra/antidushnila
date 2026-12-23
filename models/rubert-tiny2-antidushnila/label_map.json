@@ -1,0 +1,12 @@
+{
+  "output_columns": [
+    0,
+    1,
+    2
+  ],
+  "class_names": [
+    "low",
+    "medium",
+    "high"
+  ]
+}

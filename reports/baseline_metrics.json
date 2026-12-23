@@ -1,0 +1,157 @@
+{
+  "model": "tfidf_logreg",
+  "seed": 42,
+  "train_size": 87,
+  "cross_validation": {
+    "n_splits": 5,
+    "macro_f1": 0.7574,
+    "accuracy": 0.7586
+  },
+  "metrics": {
+    "train": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "weighted_f1": 1.0,
+      "per_class": {
+        "0": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 27,
+          "name": "Низкая (0)"
+        },
+        "1": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 30,
+          "name": "Средняя (1)"
+        },
+        "2": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 30,
+          "name": "Высокая (2)"
+        }
+      },
+      "confusion_matrix": [
+        [
+          27,
+          0,
+          0
+        ],
+        [
+          0,
+          30,
+          0
+        ],
+        [
+          0,
+          0,
+          30
+        ]
+      ],
+      "support": 87,
+      "classification_report": "              precision    recall  f1-score   support\n\n  Низкая (0)     1.0000    1.0000    1.0000        27\n Средняя (1)     1.0000    1.0000    1.0000        30\n Высокая (2)     1.0000    1.0000    1.0000        30\n\n    accuracy                         1.0000        87\n   macro avg     1.0000    1.0000    1.0000        87\nweighted avg     1.0000    1.0000    1.0000        87\n",
+      "classifier": "tfidf-logreg"
+    },
+    "val": {
+      "accuracy": 0.8571,
+      "macro_f1": 0.836,
+      "weighted_f1": 0.8519,
+      "per_class": {
+        "0": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1": 0.9474,
+          "support": 9,
+          "name": "Низкая (0)"
+        },
+        "1": {
+          "precision": 0.8,
+          "recall": 0.6667,
+          "f1": 0.7273,
+          "support": 6,
+          "name": "Средняя (1)"
+        },
+        "2": {
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "f1": 0.8333,
+          "support": 6,
+          "name": "Высокая (2)"
+        }
+      },
+      "confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          0,
+          1,
+          5
+        ]
+      ],
+      "support": 21,
+      "classification_report": "              precision    recall  f1-score   support\n\n  Низкая (0)     0.9000    1.0000    0.9474         9\n Средняя (1)     0.8000    0.6667    0.7273         6\n Высокая (2)     0.8333    0.8333    0.8333         6\n\n    accuracy                         0.8571        21\n   macro avg     0.8444    0.8333    0.8360        21\nweighted avg     0.8524    0.8571    0.8519        21\n",
+      "classifier": "tfidf-logreg"
+    },
+    "test": {
+      "accuracy": 0.8333,
+      "macro_f1": 0.8322,
+      "weighted_f1": 0.8322,
+      "per_class": {
+        "0": {
+          "precision": 0.8,
+          "recall": 0.6667,
+          "f1": 0.7273,
+          "support": 6,
+          "name": "Низкая (0)"
+        },
+        "1": {
+          "precision": 0.7143,
+          "recall": 0.8333,
+          "f1": 0.7692,
+          "support": 6,
+          "name": "Средняя (1)"
+        },
+        "2": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6,
+          "name": "Высокая (2)"
+        }
+      },
+      "confusion_matrix": [
+        [
+          4,
+          2,
+          0
+        ],
+        [
+          1,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          6
+        ]
+      ],
+      "support": 18,
+      "classification_report": "              precision    recall  f1-score   support\n\n  Низкая (0)     0.8000    0.6667    0.7273         6\n Средняя (1)     0.7143    0.8333    0.7692         6\n Высокая (2)     1.0000    1.0000    1.0000         6\n\n    accuracy                         0.8333        18\n   macro avg     0.8381    0.8333    0.8322        18\nweighted avg     0.8381    0.8333    0.8322        18\n",
+      "classifier": "tfidf-logreg"
+    }
+  },
+  "saved_model": "C:\\uni4\\karr\\skv\\models\\tfidf_logreg.joblib"
+}

@@ -1,0 +1,333 @@
+{
+  "version": 1,
+  "description": "Проверочные примеры для тестов «Антидушнилы»: разбор текста по правилам (ожидаемый уровень, диапазон индекса, найденные правила, уровни предложений) и упрощение с проверкой сохранения смысла.",
+  "analysis_cases": [
+    {
+      "id": "neutral_greeting",
+      "text": "Привет! Скинь, пожалуйста, конспект по истории.",
+      "expected_level": 0,
+      "index_min": 0,
+      "index_max": 17,
+      "expected_rules": [],
+      "sentence_levels": [0, 0],
+      "sentence_words": [1, 5]
+    },
+    {
+      "id": "officialese_medium",
+      "text": "Добрый день! В связи с тем, что я заболел, не смогу прийти на пару завтра. Прошу перенести занятие на следующую неделю.",
+      "expected_level": 1,
+      "index_min": 18,
+      "index_max": 54,
+      "expected_rules": ["officialese.в связи с тем, что"],
+      "sentence_levels": [0, 1, 0]
+    },
+    {
+      "id": "pleonasm_and_filler",
+      "text": "Он на самом деле вернулся обратно в офис, потому что забыл ключи.",
+      "expected_level": 1,
+      "index_min": 18,
+      "index_max": 54,
+      "expected_rules": ["filler.на самом деле", "pleonasm.вернулся обратно"],
+      "sentence_levels": [1]
+    },
+    {
+      "id": "passive_construction",
+      "text": "Проверка документов осуществляется в кратчайшие сроки.",
+      "expected_level": 1,
+      "index_min": 18,
+      "index_max": 54,
+      "expected_rules": ["officialese.osushchestvlyat", "officialese.в кратчайшие сроки"],
+      "expected_categories": ["officialese"],
+      "sentence_levels": [1]
+    },
+    {
+      "id": "heavy_officialese_high",
+      "text": "В целях осуществления вышеуказанных мероприятий в установленном порядке необходимо произвести проверку.",
+      "expected_level": 2,
+      "index_min": 55,
+      "index_max": 100,
+      "expected_rules": [
+        "officialese.в целях",
+        "officialese.osushchestvlenie",
+        "officialese.vysheukazannyj",
+        "officialese.в установленном порядке",
+        "officialese.произвести проверку",
+        "complexity.long_words"
+      ],
+      "expected_categories": ["officialese", "long_words"],
+      "sentence_levels": [2]
+    },
+    {
+      "id": "heavy_present_time_high",
+      "text": "Следует отметить, что в настоящее время осуществляется проверка вышеуказанных документов.",
+      "expected_level": 2,
+      "index_min": 55,
+      "index_max": 100,
+      "expected_rules": [
+        "officialese.следует отметить, что",
+        "officialese.в настоящее время",
+        "officialese.osushchestvlyat",
+        "officialese.vysheukazannyj",
+        "complexity.long_words"
+      ],
+      "sentence_levels": [2]
+    },
+    {
+      "id": "short_but_overloaded_high",
+      "text": "Довожу до вашего сведения, что в ближайшее время будет осуществлена проверка.",
+      "expected_level": 2,
+      "index_min": 55,
+      "index_max": 100,
+      "expected_rules": [
+        "officialese.довожу до вашего сведения",
+        "officialese.в ближайшее время",
+        "officialese.osushchestvit"
+      ],
+      "sentence_levels": [2]
+    },
+    {
+      "id": "long_but_clear_plan_low",
+      "text": "Я подготовил план на неделю: в понедельник встреча с куратором, во вторник семинар, в среду сдаём отчёт, в четверг консультация, а в пятницу можно спокойно заняться дипломом.",
+      "expected_level": 0,
+      "index_min": 0,
+      "index_max": 17,
+      "expected_rules": ["complexity.long_sentence"],
+      "sentence_levels": [0]
+    },
+    {
+      "id": "long_but_clear_reminder_low",
+      "text": "Не забудь, что в пятницу мы сдаём проект, а в субботу у нас зачёт по математике, поэтому лучше начать подготовку заранее.",
+      "expected_level": 0,
+      "index_min": 0,
+      "index_max": 17,
+      "expected_rules": [],
+      "sentence_levels": [0]
+    },
+    {
+      "id": "repetition_and_long_sentence_medium",
+      "text": "Он очень очень долго рассказывал о том, как он пошёл в магазин, купил хлеб, вернулся домой, приготовил ужин и сел смотреть телевизор, но потом вспомнил, что забыл выключить плиту.",
+      "expected_level": 1,
+      "index_min": 18,
+      "index_max": 54,
+      "expected_rules": ["complexity.long_sentence", "repetition.adjacent"],
+      "sentence_levels": [1]
+    },
+    {
+      "id": "mixed_high",
+      "text": "В соответствии с вышеизложенным, в связи с тем, что вы не предоставили документы, мы вынуждены сообщить, что дальнейшее рассмотрение данного вопроса является нецелесообразным.",
+      "expected_level": 2,
+      "index_min": 55,
+      "index_max": 100,
+      "expected_rules": [
+        "officialese.в соответствии с вышеизложенным",
+        "officialese.в связи с тем, что",
+        "officialese.dannyj",
+        "officialese.является"
+      ],
+      "sentence_levels": [2]
+    },
+    {
+      "id": "multi_sentence_levels",
+      "text": "Привет! В связи с тем, что я заболел, не смогу прийти. В соответствии с вышеизложенным, в связи с тем, что вы не предоставили документы, мы вынуждены сообщить, что дальнейшее рассмотрение данного вопроса является нецелесообразным.",
+      "expected_level": 2,
+      "index_min": 55,
+      "index_max": 100,
+      "expected_rules": ["officialese.в связи с тем, что", "officialese.является"],
+      "sentence_levels": [0, 1, 2]
+    },
+    {
+      "id": "numbers_and_names_low",
+      "text": "Завтра в 10:00 встреча в аудитории 305. Не забудь взять конспект и ноутбук.",
+      "expected_level": 0,
+      "index_min": 0,
+      "index_max": 17,
+      "expected_rules": [],
+      "sentence_levels": [0, 0],
+      "sentence_words": [8, 6]
+    },
+    {
+      "id": "long_formal_word_medium",
+      "text": "Вышеуказанный документ регламентирует взаимодействие подразделений, обеспечивает координацию, а также определяет порядок согласования, утверждения и последующего контроля исполнения.",
+      "expected_level": 1,
+      "index_min": 18,
+      "index_max": 54,
+      "expected_rules": ["officialese.vysheukazannyj", "complexity.long_words"],
+      "sentence_levels": [1]
+    },
+    {
+      "id": "request_medium",
+      "text": "В рамках подготовки к семинару прошу вас прислать конспект.",
+      "expected_level": 1,
+      "index_min": 18,
+      "index_max": 54,
+      "expected_rules": ["officialese.в рамках", "officialese.прошу вас"],
+      "sentence_levels": [1]
+    },
+    {
+      "id": "dannyj_and_yavlyaetsya_medium",
+      "text": "Данный вопрос является довольно сложным, но мы постараемся его решить.",
+      "expected_level": 1,
+      "index_min": 18,
+      "index_max": 54,
+      "expected_rules": ["officialese.dannyj", "officialese.является"],
+      "sentence_levels": [1]
+    },
+    {
+      "id": "empty_text",
+      "text": "",
+      "expected_level": 0,
+      "index_min": 0,
+      "index_max": 0,
+      "expected_rules": [],
+      "expected_words": 0,
+      "expected_sentences": 0
+    }
+  ],
+  "simplification_cases": [
+    {
+      "id": "s_bolezn",
+      "text": "Добрый день! В связи с тем, что я заболел, не смогу прийти на пару завтра. Прошу перенести занятие на следующую неделю.",
+      "must_contain": ["Так как я заболел", "Прошу перенести занятие"],
+      "must_not_contain": ["В связи с тем"],
+      "max_simplified_index": 17,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_meropriyatiya",
+      "text": "В целях осуществления вышеуказанных мероприятий в установленном порядке необходимо произвести проверку.",
+      "must_contain": ["Для выполнения", "проверить"],
+      "must_not_contain": ["В целях", "осуществления", "вышеуказанных", "произвести"],
+      "max_simplified_index": 17,
+      "min_changes": 4,
+      "expect_improved": true
+    },
+    {
+      "id": "s_documents",
+      "text": "Следует отметить, что в настоящее время осуществляется проверка вышеуказанных документов.",
+      "must_contain": ["Сейчас", "этих документов"],
+      "must_not_contain": ["Следует отметить", "в настоящее время", "вышеуказанных"],
+      "max_simplified_index": 17,
+      "min_changes": 3,
+      "expect_improved": true
+    },
+    {
+      "id": "s_vernulsya",
+      "text": "Он на самом деле вернулся обратно в офис, потому что забыл ключи.",
+      "must_contain": ["Он вернулся в офис", "забыл ключи"],
+      "must_not_contain": ["на самом деле", "обратно"],
+      "max_simplified_index": 17,
+      "min_changes": 2,
+      "expect_improved": true
+    },
+    {
+      "id": "s_numbers_and_names",
+      "text": "15 мая Иван Петров должен сдать отчёт в установленном порядке.",
+      "must_contain": ["15 мая", "Иван Петров", "как положено"],
+      "must_not_contain": ["в установленном порядке"],
+      "preserved_numbers": ["15"],
+      "preserved_proper_nouns": ["Иван", "Петров"],
+      "max_simplified_index": 17,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_negation_preserved",
+      "text": "В связи с тем, что я не смог прийти, перенесём встречу.",
+      "must_contain": ["Так как я не смог прийти", "перенесём встречу"],
+      "must_not_contain": ["В связи с тем"],
+      "max_simplified_index": 17,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_request_start",
+      "text": "Если вас не затруднит, пришлите, пожалуйста, отчёт до пятницы.",
+      "must_contain": ["Пришлите, пожалуйста, отчёт до пятницы"],
+      "must_not_contain": ["затруднит"],
+      "max_simplified_index": 17,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_request_end",
+      "text": "Пришли, пожалуйста, отчёт, если вас не затруднит.",
+      "must_contain": ["Пришли, пожалуйста, отчёт"],
+      "must_not_contain": ["затруднит"],
+      "max_simplified_index": 17,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_dovozhu",
+      "text": "Довожу до вашего сведения, что в ближайшее время будет осуществлена проверка.",
+      "must_contain": ["Сообщаю", "скоро", "сделана"],
+      "must_not_contain": ["довожу", "ближайшее время", "осуществлена"],
+      "max_simplified_index": 17,
+      "min_changes": 3,
+      "expect_improved": true
+    },
+    {
+      "id": "s_adjacent_repeat",
+      "text": "Он очень очень долго рассказывал о том, как он пошёл в магазин, купил хлеб, вернулся домой, приготовил ужин и сел смотреть телевизор, но потом вспомнил, что забыл выключить плиту.",
+      "must_contain": ["Он очень долго", "забыл выключить плиту"],
+      "must_not_contain": ["очень очень"],
+      "max_simplified_index": 17,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_fillers",
+      "text": "На самом деле, я, в общем-то, хотел сказать, что всё готово.",
+      "must_contain": ["Я хотел сказать, что всё готово"],
+      "must_not_contain": ["На самом деле", "в общем-то"],
+      "max_simplified_index": 17,
+      "min_changes": 2,
+      "expect_improved": true
+    },
+    {
+      "id": "s_dannyj",
+      "text": "Данный вопрос является довольно сложным, но мы постараемся его решить.",
+      "must_contain": ["Этот вопрос"],
+      "must_not_contain": ["Данный"],
+      "max_simplified_index": 25,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_formal_phrase",
+      "text": "В рамках нашего совещания было принято решение о необходимости осуществления проверки.",
+      "must_contain": ["выполнения проверки"],
+      "must_not_contain": ["осуществления"],
+      "max_simplified_index": 30,
+      "min_changes": 1,
+      "expect_improved": true
+    },
+    {
+      "id": "s_safety_removed",
+      "text": "Ставлю вас в известность, что в соответствии с вышеизложенным надлежащим образом оформленные документы необходимо направить в кратчайшие сроки.",
+      "must_contain": ["Сообщаю", "как надо", "быстро"],
+      "must_not_contain": ["Ставлю вас", "надлежащим образом", "кратчайшие сроки"],
+      "max_simplified_index": 30,
+      "min_changes": 3,
+      "expect_improved": true
+    }
+  ],
+  "unchanged_cases": [
+    {
+      "id": "u_clean_greeting",
+      "text": "Привет! Скинь, пожалуйста, конспект по истории.",
+      "warning_contains": "Текст уже достаточно простой"
+    },
+    {
+      "id": "u_clean_numbers",
+      "text": "Завтра в 10:00 встреча в аудитории 305. Не забудь взять конспект и ноутбук.",
+      "warning_contains": "Текст уже достаточно простой"
+    },
+    {
+      "id": "u_no_safe_replacements",
+      "text": "В рамках подготовки к семинару прошу вас прислать конспект.",
+      "warning_contains": "Безопасных автоматических замен не найдено"
+    }
+  ]
+}
